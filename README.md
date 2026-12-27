@@ -8,7 +8,7 @@ A fast, lightweight, single-device web management system for training institutes
 
 ## Live Demo | المعاينة الحية
 
-- **Live App:** *(سيُضاف رابط Vercel فور النشر)*
+- **Live App:** [https://institute-manager-ashen.vercel.app](https://institute-manager-ashen.vercel.app)
 
 ---
 
