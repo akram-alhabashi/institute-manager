@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة طلاب المعهد</title>
+  <meta name="description" content="نظام خفيف وسريع لإدارة تسجيل الطلاب والرسوم والمدفوعات مع حفظ محلي وتصدير Excel CSV ونسخ احتياطي JSON." />
+
+  <!-- تُملأ og:url و og:image بالروابط الفعلية بعد النشر على Vercel -->
+  <meta property="og:title" content="نظام إدارة طلاب المعهد" />
+  <meta property="og:description" content="إدارة الطلاب والرسوم والمتبقي بسهولة مع تصدير Excel ونسخ احتياطي فوري." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_YE" />
+  <meta property="og:url" content="" />
+  <meta property="og:image" content="" />
+
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-row">
+      <div>
+        <h1 id="system-name">نظام إدارة طلاب المعهد</h1>
+        <p id="system-subtitle" class="subtitle">متابعة التسجيل والرسوم — سريع ويعمل ببياناتك محلياً بدون اشتراكات</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-export-csv" class="btn btn-success">تصدير Excel (CSV)</button>
+        <button type="button" id="btn-export-json" class="btn btn-secondary">نسخة احتياطية JSON</button>
+        <label class="btn btn-secondary file-label">
+          استيراد JSON
+          <input type="file" id="input-import-json" accept=".json" class="sr-only" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- شريط التذكير الدوري بالنسخ الاحتياطي (القاعدة 2) -->
+    <div id="backup-banner" class="backup-banner" role="region" aria-label="تذكير النسخ الاحتياطي" hidden>
+      <p id="backup-banner-text">تذكير وقائي: مرّ وقت منذ آخر نسخة احتياطية لبياناتك. احفظ نسخة JSON على جهازك لحماية السجلات.</p>
+      <div class="banner-actions">
+        <button type="button" id="btn-banner-backup" class="btn btn-warning">حفظ نسخة الآن</button>
+        <button type="button" id="btn-banner-dismiss" class="btn btn-ghost">لاحقاً</button>
+      </div>
+    </div>
+
+    <!-- بطاقات الملخص الفوري (KPIs) -->
+    <section class="kpi-grid" aria-label="ملخص الإحصاءات">
+      <article class="kpi-card">
+        <span class="kpi-label">إجمالي الطلاب</span>
+        <strong id="kpi-total-students" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">مسددون بالكامل</span>
+        <strong id="kpi-fully-paid" class="kpi-value kpi-success">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">إجمالي المحصّل</span>
+        <strong id="kpi-total-paid" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">إجمالي المتبقي</span>
+        <strong id="kpi-total-remaining" class="kpi-value kpi-danger">0</strong>
+      </article>
+    </section>
+
+    <div class="workspace">
+      <!-- نموذج الإضافة والتعديل (Create & Update) -->
+      <section class="panel form-panel" aria-label="نموذج بيانات الطالب">
+        <h2 id="form-heading">تسجيل طالب جديد</h2>
+        <form id="student-form" class="student-form">
+          <input type="hidden" id="student-id" />
+
+          <label class="field">
+            <span>اسم الطالب الكامل</span>
+            <input type="text" id="student-name" placeholder="مثال: أحمد صالح علي" required />
+          </label>
+
+          <label class="field">
+            <span>رقم الهاتف</span>
+            <input type="tel" id="student-phone" placeholder="777XXXXXX" required />
+          </label>
+
+          <label class="field">
+            <span>الدورة / المسار</span>
+            <select id="student-course" required>
+              <option value="أساسيات الحاسوب">أساسيات الحاسوب</option>
+              <option value="تطوير الويب Front-End">تطوير الويب Front-End</option>
+              <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+              <option value="التصميم الجرافيكي">التصميم الجرافيكي</option>
+            </select>
+          </label>
+
+          <div class="two-cols">
+            <label class="field">
+              <span>الرسوم الكلية</span>
+              <input type="number" id="student-fee" min="0" step="100" placeholder="25000" required />
+            </label>
+
+            <label class="field">
+              <span>المبلغ المدفوع</span>
+              <input type="number" id="student-paid" min="0" step="100" placeholder="15000" required />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>تاريخ التسجيل</span>
+            <input type="date" id="student-date" required />
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" id="btn-submit" class="btn btn-primary">حفظ الطالب</button>
+            <button type="button" id="btn-cancel-edit" class="btn btn-ghost" hidden>إلغاء التعديل</button>
+          </div>
+          <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- جدول الطلاب والبحث والفلترة (Read & Delete) -->
+      <section class="panel table-panel" aria-label="سجل الطلاب">
+        <div class="table-controls">
+          <label class="search-field">
+            <span class="sr-only">ابحث باسم الطالب أو الهاتف</span>
+            <input type="search" id="search-input" placeholder="ابحث بالاسم أو رقم الهاتف..." />
+          </label>
+
+          <label class="filter-field">
+            <span class="sr-only">تصفية حسب حالة السداد</span>
+            <select id="status-filter">
+              <option value="all">كل الحالات</option>
+              <option value="paid">مسدد بالكامل</option>
+              <option value="partial">متبقي رسوم</option>
+            </select>
+          </label>
+
+          <label class="filter-field">
+            <span class="sr-only">تصفية حسب الدورة</span>
+            <select id="course-filter">
+              <option value="all">كل الدورات</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الطالب</th>
+                <th>الدورة</th>
+                <th>الرسوم</th>
+                <th>المدفوع</th>
+                <th>المتبقي</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody">
+              <tr class="empty-row">
+                <td colspan="7">لا توجد سجلات طلاب بعد. أضف أول طالب من النموذج.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <small id="footer-text">© Akram Anwar Al-Habashi</small>
+    </div>
+  </footer>
+</body>
+</html>
